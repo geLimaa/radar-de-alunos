@@ -87,3 +87,20 @@ A documentação detalhada dos contratos fica nos DTOs, serviços e testes da AP
 ## Licença
 
 Projeto educacional e de portfólio.
+
+## Banco de dados local
+
+O ambiente local usa PostgreSQL 16 via Docker Compose:
+
+```bash
+docker compose up -d
+docker compose ps
+```
+
+A conexão está configurada em `DATABASE_URL`. Para parar os containers:
+
+```bash
+docker compose down
+```
+
+Para remover também os dados persistidos do banco, use `docker compose down -v`.
