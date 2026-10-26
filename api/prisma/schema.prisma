@@ -42,6 +42,7 @@ model ClusteringRun {
   studentCount  Int
   k             Int
   features      Json
+  kSelection    Json
   createdAt     DateTime @default(now())
 
   clusters Cluster[]

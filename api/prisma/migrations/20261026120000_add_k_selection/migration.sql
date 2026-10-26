@@ -1,0 +1,1 @@
+ALTER TABLE "ClusteringRun" ADD COLUMN "kSelection" JSONB NOT NULL DEFAULT '[]';

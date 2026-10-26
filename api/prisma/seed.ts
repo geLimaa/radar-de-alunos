@@ -18,6 +18,11 @@ type ClustersFile = {
   studentCount: number;
   k: number;
   features: string[];
+  kSelection: Array<{
+    k: number;
+    inertia: number;
+    silhouette: number;
+  }>;
   clusters: ProcessedCluster[];
 };
 
@@ -81,6 +86,7 @@ async function main(): Promise<void> {
         studentCount: clustersFile.studentCount,
         k: clustersFile.k,
         features: clustersFile.features,
+        kSelection: clustersFile.kSelection,
       },
     });
 
