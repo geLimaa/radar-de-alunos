@@ -40,10 +40,13 @@ python cluster.py --input ../data/raw --out ../data/processed --seed 42
 cd api
 npm ci
 cp .env.example .env
+npx prisma migrate deploy
+npm run db:seed
 npm run start:dev
 ```
 
 A API fica disponível em `http://localhost:3000/api`.
+ A documentação OpenAPI fica disponível em `http://localhost:3000/api/docs`.
 
 ### Dashboard
 
@@ -76,13 +79,18 @@ cd web && npm run build
 
 A documentação detalhada dos contratos fica nos DTOs, serviços e testes da API.
 
-## Próximos passos
+## Banco de dados
 
-- Persistir os dados em PostgreSQL;
-- Adicionar Prisma, migrations e seed;
-- Usar Docker Compose para o ambiente local;
-- Expandir testes unitários, de integração e e2e;
-- Evoluir a API com filtros, histórico de clusterizações e Swagger.
+Suba o PostgreSQL e carregue os dados processados antes de iniciar a API:
+
+```bash
+docker compose up -d
+cd api
+npx prisma migrate deploy
+npm run db:seed
+```
+
+O seed é idempotente para a mesma combinação de seed, data de referência e `k`.
 
 ## Licença
 
