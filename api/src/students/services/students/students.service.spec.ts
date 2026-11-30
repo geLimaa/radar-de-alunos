@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { DataService } from '../../../data/data.service';
+import { PrismaService } from '../../../prisma/prisma.service';
 import { StudentsService } from './students.service';
 
 describe('StudentsService', () => {
@@ -10,7 +10,7 @@ describe('StudentsService', () => {
       providers: [
         StudentsService,
         {
-          provide: DataService,
+          provide: PrismaService,
           useValue: {},
         },
       ],

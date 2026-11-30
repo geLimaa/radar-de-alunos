@@ -1,29 +1,41 @@
 import { Injectable } from '@nestjs/common';
-import { DataService } from '../../../data/data.service';
+import { PrismaService } from '../../../prisma/prisma.service';
 
 @Injectable()
 export class ClustersService {
-  
-  constructor(private readonly data: DataService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  fetchClustersData(){
-    const referenceDate = this.data.clustersFile.referenceDate;
-    const k = this.data.clustersFile.k;
-    const studentCount = this.data.clustersFile.studentCount;
-    const kSelection = this.data.clustersFile.kSelection;
-    
-    const data = this.data.clustersFile.clusters.map((cluster) => ({
-      ...cluster,
-      share: Math.round((cluster.size / studentCount) * 10 ** 4) / 10000,
+  async fetchClustersData() {
+    const run = await this.prisma.clusteringRun.findFirst({
+      orderBy: { createdAt: 'desc' },
+      include: { clusters: true },
+    });
+
+    if (!run) {
+      return {
+        referenceDate: null,
+        k: 0,
+        studentCount: 0,
+        kSelection: [],
+        data: [],
+      };
+    }
+
+    const data = run.clusters.map((cluster) => ({
+      clusterId: cluster.clusterNumber,
+      name: cluster.name,
+      description: cluster.description,
+      size: cluster.size,
+      featureMeans: cluster.featureMeans,
+      share: Math.round((cluster.size / run.studentCount) * 10 ** 4) / 10000,
     }));
 
     return {
-      referenceDate,
-      k,
-      studentCount,
-      kSelection,
+      referenceDate: run.referenceDate.toISOString().slice(0, 10),
+      k: run.k,
+      studentCount: run.studentCount,
+      kSelection: run.kSelection,
       data,
     };
   }
-
 }

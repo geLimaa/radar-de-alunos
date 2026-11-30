@@ -1,11 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ClustersController } from './controller/clusters/clusters.controller';
 import { ClustersService } from './services/clusters/clusters.service';
-import { DataModule } from '../data/data.module';
 
-@Module({ 
-  imports: [DataModule],
+@Module({
   controllers: [ClustersController],
-  providers: [ClustersService]
+  providers: [ClustersService],
 })
 export class ClustersModule {}

@@ -5,6 +5,7 @@ import {
   IsString,
   Max,
   Min,
+  IsUrl,
   validateSync,
 } from 'class-validator';
 
@@ -13,6 +14,10 @@ import {
  * usados quando a variável não existe no ambiente nem no arquivo `.env`.
  */
 export class EnvironmentVariables {
+  @IsUrl({ protocols: ['postgresql', 'postgres'], require_tld: false })
+  @IsNotEmpty()
+  DATABASE_URL!: string;
+
   @IsInt()
   @Min(1)
   @Max(65535)

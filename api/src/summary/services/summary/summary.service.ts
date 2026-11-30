@@ -1,143 +1,110 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { DataService } from '../../../data/data.service';
 import { SummaryQueryDTO } from '../../dtos/summary.dto';
-import { engagementBand } from '../../../common/engagement-band';
+import { PrismaService } from '../../../prisma/prisma.service';
+import { Prisma } from '../../../../generated/prisma/client';
 
 @Injectable()
 export class SummaryService {
-  constructor(private readonly dataService: DataService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  getSummary(query: SummaryQueryDTO){ 
-    let students = [...this.dataService.students];
-
-    if(query.clusterId !== undefined){
-      if(this.dataService.findCluster(query.clusterId)){
-        students = students.filter((student) => {
-          return student.clusterId == query.clusterId;
-        });
-      }
-      else{
-        throw new NotFoundException("Cluster não encontrado");
-      } 
-    }
-
-    let engagement = {
-      engaged: 0,
-      slipping: 0,
-      disengaged: 0,
-      never: 0
-    };
-
-    students.forEach((student) => {
-      let studentEngagement = engagementBand(student.daysSinceLastActivity);
-
-      if(studentEngagement == "engaged"){ engagement.engaged++; }
-      if(studentEngagement == "slipping"){ engagement.slipping++; }
-      if(studentEngagement == "disengaged"){ engagement.disengaged++; }
-      if(studentEngagement == "never"){ engagement.never++; }
+  async getSummary(query: SummaryQueryDTO) {
+    const run = await this.prisma.clusteringRun.findFirst({
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, referenceDate: true },
     });
 
-    let correctRateLanguagesSum = 0;
-    let correctRateHumanSum = 0;
-    let correctRateNatureSum = 0;
-    let correctRateMathSum = 0;
-    let correctRateLanguagesCount = 0;
-    let correctRateHumanCount = 0;
-    let correctRateNatureCount = 0;
-    let correctRateMathCount = 0;
+    if (!run) {
+      return this.emptySummary(query.clusterId ?? null, null);
+    }
 
-    let avgEssayScoreSum = 0;
-    let avgEssayScoreCount = 0;
-    
-    let completedMentorshipsSum = 0;
-    let lessonsLast30dSum = 0;
+    const where: Prisma.StudentWhereInput = { runId: run.id };
 
-    students.forEach((student) => {
-      completedMentorshipsSum += student.completedMentorships; 
-      lessonsLast30dSum += student.lessonsLast30d; 
-
-      if(student.correctRateLanguages !== null){ 
-        correctRateLanguagesSum += student.correctRateLanguages; 
-        correctRateLanguagesCount++;
+    if (query.clusterId !== undefined) {
+      const cluster = await this.prisma.cluster.findFirst({
+        where: { runId: run.id, clusterNumber: query.clusterId },
+        select: { id: true },
+      });
+      if (!cluster) {
+        throw new NotFoundException('Cluster não encontrado');
       }
-      if(student.correctRateHuman !== null){ 
-        correctRateHumanSum += student.correctRateHuman; 
-        correctRateHumanCount++;
-      }
-      if(student.correctRateNature !== null){ 
-        correctRateNatureSum += student.correctRateNature; 
-        correctRateNatureCount++;
-      }
-      if(student.correctRateMath !== null){ 
-        correctRateMathSum += student.correctRateMath; 
-        correctRateMathCount++;
-      }
-      if(student.avgEssayScore !== null){ 
-        avgEssayScoreSum += student.avgEssayScore; 
-        avgEssayScoreCount++;
-      }
-    });
-
-    let correctRateLanguagesMean = null;
-    let correctRateHumanMean = null;
-    let correctRateNatureMean = null;
-    let correctRateMathMean = null;
-    let avgEssayScoreMean = null;    
-
-    let completedMentorshipsMean = null;
-    let lessonsLast30dMean = null;
-
-    if(students.length > 0){
-      completedMentorshipsMean = completedMentorshipsSum / students.length;
-      lessonsLast30dMean = lessonsLast30dSum / students.length;
-      
-      completedMentorshipsMean = Math.round(completedMentorshipsMean * 10 ** 2) / 10 ** 2;
-      lessonsLast30dMean = Math.round(lessonsLast30dMean * 10 ** 2) / 10 ** 2;
+      where.clusterId = cluster.id;
     }
 
-    if(correctRateLanguagesCount > 0){
-      correctRateLanguagesMean = correctRateLanguagesSum / correctRateLanguagesCount;
-      
-      correctRateLanguagesMean = Math.round(correctRateLanguagesMean * 10 ** 4) / 10 ** 4;
-    }
-    if(correctRateHumanCount > 0){
-      correctRateHumanMean = correctRateHumanSum / correctRateHumanCount;
-      
-      correctRateHumanMean = Math.round(correctRateHumanMean * 10 ** 4) / 10 ** 4;
-    }
-    if(correctRateNatureCount > 0){
-      correctRateNatureMean = correctRateNatureSum / correctRateNatureCount;
-      
-      correctRateNatureMean = Math.round(correctRateNatureMean * 10 ** 4) / 10 ** 4;
-    }
-    if(correctRateMathCount > 0){
-      correctRateMathMean = correctRateMathSum / correctRateMathCount;
-      
-      correctRateMathMean = Math.round(correctRateMathMean * 10 ** 4) / 10 ** 4;
-    }
-    if(avgEssayScoreCount > 0){
-      avgEssayScoreMean = avgEssayScoreSum / avgEssayScoreCount;
-      
-      avgEssayScoreMean = Math.round(avgEssayScoreMean * 10 ** 2) / 10 ** 2;
-    }
-
-    const averages = {
-      correctRateLanguages: correctRateLanguagesMean,
-      correctRateHuman: correctRateHumanMean,
-      correctRateNature: correctRateNatureMean,
-      correctRateMath: correctRateMathMean,
-      avgEssayScore: avgEssayScoreMean,
-      completedMentorships: completedMentorshipsMean,
-      lessonsLast30d: lessonsLast30dMean
-    }
+    const [totalStudents, aggregate, engagement] = await Promise.all([
+      this.prisma.student.count({ where }),
+      this.prisma.student.aggregate({
+        where,
+        _avg: {
+          correctRateLanguages: true,
+          correctRateHuman: true,
+          correctRateNature: true,
+          correctRateMath: true,
+          avgEssayScore: true,
+          completedMentorships: true,
+          lessonsLast30d: true,
+        },
+      }),
+      this.getEngagementCounts(where),
+    ]);
 
     return {
-      referenceDate: this.dataService.clustersFile.referenceDate,
+      referenceDate: run.referenceDate.toISOString().slice(0, 10),
       clusterId: query.clusterId ?? null,
-      totalStudents: students.length,
+      totalStudents,
       engagement,
-      averages,
-    }
-
+      averages: {
+        correctRateLanguages: round(aggregate._avg.correctRateLanguages, 4),
+        correctRateHuman: round(aggregate._avg.correctRateHuman, 4),
+        correctRateNature: round(aggregate._avg.correctRateNature, 4),
+        correctRateMath: round(aggregate._avg.correctRateMath, 4),
+        avgEssayScore: round(aggregate._avg.avgEssayScore, 2),
+        completedMentorships: round(aggregate._avg.completedMentorships, 2),
+        lessonsLast30d: round(aggregate._avg.lessonsLast30d, 2),
+      },
+    };
   }
+
+  private async getEngagementCounts(where: Prisma.StudentWhereInput) {
+    const [engaged, slipping, disengaged, never] = await Promise.all([
+      this.prisma.student.count({
+        where: { AND: [where, { daysSinceLastActivity: { gte: 0, lte: 14 } }] },
+      }),
+      this.prisma.student.count({
+        where: {
+          AND: [where, { daysSinceLastActivity: { gte: 15, lte: 30 } }],
+        },
+      }),
+      this.prisma.student.count({
+        where: { AND: [where, { daysSinceLastActivity: { gt: 30 } }] },
+      }),
+      this.prisma.student.count({
+        where: { AND: [where, { daysSinceLastActivity: null }] },
+      }),
+    ]);
+    return { engaged, slipping, disengaged, never };
+  }
+
+  private emptySummary(clusterId: number | null, referenceDate: string | null) {
+    return {
+      referenceDate,
+      clusterId,
+      totalStudents: 0,
+      engagement: { engaged: 0, slipping: 0, disengaged: 0, never: 0 },
+      averages: {
+        correctRateLanguages: null,
+        correctRateHuman: null,
+        correctRateNature: null,
+        correctRateMath: null,
+        avgEssayScore: null,
+        completedMentorships: null,
+        lessonsLast30d: null,
+      },
+    };
+  }
+}
+
+function round(value: number | null, decimals: number): number | null {
+  return value === null
+    ? null
+    : Math.round(value * 10 ** decimals) / 10 ** decimals;
 }

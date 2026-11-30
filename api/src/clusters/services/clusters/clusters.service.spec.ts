@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClustersService } from './clusters.service';
-import { DataService } from '../../../data/data.service';
+import { PrismaService } from '../../../prisma/prisma.service';
 
 describe('ClustersService', () => {
   let service: ClustersService;
@@ -11,7 +11,7 @@ describe('ClustersService', () => {
         ClustersService,
         // Mock the data dependency to keep this unit test isolated.
         {
-          provide: DataService,
+          provide: PrismaService,
           useValue: {},
         },
       ],
