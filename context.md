@@ -65,7 +65,26 @@ O usuário pediu que o projeto seja lido antes das próximas etapas e que nenhum
 - Seed criado em `api/prisma/seed.ts`.
 - Seed executado com sucesso: 1.000 alunos e 4 clusters importados.
 - `DATABASE_URL` configurada nos arquivos `.env` locais e nos exemplos.
+- `PrismaService` e `PrismaModule` criados e registrados no `AppModule`.
+- `DataService` migrado para carregar a execução mais recente, clusters e alunos via Prisma.
+- Campo `kSelection` adicionado ao model `ClusteringRun`, ao seed e a uma migration.
+- Testes do `DataService` atualizados para usar mock do Prisma.
+- Build e testes unitários da API validados com sucesso: 9 suites e 14 testes passando.
+- Migration `20261026120000_add_k_selection` aplicada no PostgreSQL.
+- Seed executado no PostgreSQL com sucesso: 1.000 alunos e 4 clusters.
+- Testes e2e validados contra o PostgreSQL real: 3 suites e 5 testes passando.
+- API validada em execução com `/api/health` e `/api/docs-json` respondendo com sucesso.
+- Testes Python validados pelo ambiente virtual do projeto: 2 testes passando.
+- Build e typecheck do frontend validados com sucesso.
+- Swagger/OpenAPI integrado em `/api/docs`.
+- `start:prod` corrigido para o caminho real `dist/src/main.js`.
 
-## Próximo passo
+## Migração concluída
 
-Criar o `PrismaService` no NestJS e substituir gradualmente o `DataService` baseado em JSON por consultas ao PostgreSQL, mantendo os contratos atuais da API.
+Os services da API consultam o PostgreSQL diretamente:
+
+- `StudentsService`: paginação, filtros e ordenação no banco;
+- `SummaryService`: agregações com `count`, `avg` e `groupBy`;
+- `ClustersService`: consulta dos clusters e da execução atual.
+
+O `DataService` antigo permanece apenas como compatibilidade/teste legado e não é mais registrado no `AppModule`.

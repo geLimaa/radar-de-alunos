@@ -1,29 +1,29 @@
-# Radar de Alunos
+# Student Radar
 
-Plataforma full stack para análise de engajamento e perfis comportamentais de alunos.
+Full-stack platform for analyzing student engagement and behavioral profiles.
 
-## Visão geral
+## Overview
 
-O projeto combina um pipeline de dados em Python, uma API REST em NestJS e um dashboard em React. Os dados são sintéticos e servem para demonstrar geração reprodutível, clusterização, regras de engajamento e visualização.
+The project combines a Python data pipeline, a NestJS REST API, and a React dashboard. The data is synthetic and is used to demonstrate reproducible data generation, clustering, engagement rules, and visualization.
 
-## Arquitetura atual
+## Current architecture
 
 ```text
 python/generate.py  ->  data/raw/
 python/cluster.py   ->  data/processed/
-api/               ->  API REST
-web/               ->  dashboard React
+api/               ->  REST API
+web/               ->  React dashboard
 ```
 
-## Tecnologias
+## Technologies
 
-- Python, Pandas, NumPy, Faker e Scikit-learn;
-- NestJS, TypeScript, class-validator e Jest;
-- React, TypeScript, Vite e Recharts.
+- Python, Pandas, NumPy, Faker, and Scikit-learn;
+- NestJS, TypeScript, class-validator, and Jest;
+- React, TypeScript, Vite, and Recharts.
 
-## Como executar
+## Getting started
 
-### Dados
+### Data pipeline
 
 ```bash
 cd python
@@ -45,8 +45,8 @@ npm run db:seed
 npm run start:dev
 ```
 
-A API fica disponível em `http://localhost:3000/api`.
- A documentação OpenAPI fica disponível em `http://localhost:3000/api/docs`.
+The API is available at `http://localhost:3000/api`.
+The OpenAPI documentation is available at `http://localhost:3000/api/docs`.
 
 ### Dashboard
 
@@ -57,9 +57,9 @@ cp .env.example .env
 npm run dev
 ```
 
-O dashboard fica disponível em `http://localhost:5173`.
+The dashboard is available at `http://localhost:5173`.
 
-## Testes
+## Testing
 
 ```bash
 cd python && pytest
@@ -70,18 +70,18 @@ cd web && npm run typecheck
 cd web && npm run build
 ```
 
-## API
+## API endpoints
 
 - `GET /api/health`
 - `GET /api/clusters`
 - `GET /api/students`
 - `GET /api/summary`
 
-A documentação detalhada dos contratos fica nos DTOs, serviços e testes da API.
+Detailed API contracts are defined in the API DTOs, services, and tests.
 
-## Banco de dados
+## Database
 
-Suba o PostgreSQL e carregue os dados processados antes de iniciar a API:
+Start PostgreSQL and load the processed data before starting the API:
 
 ```bash
 docker compose up -d
@@ -90,25 +90,25 @@ npx prisma migrate deploy
 npm run db:seed
 ```
 
-O seed é idempotente para a mesma combinação de seed, data de referência e `k`.
+The seed is idempotent for the same combination of seed, reference date, and `k`.
 
-## Licença
+## License
 
-Projeto educacional e de portfólio.
+Educational and portfolio project.
 
-## Banco de dados local
+## Local database
 
-O ambiente local usa PostgreSQL 16 via Docker Compose:
+The local environment uses PostgreSQL 16 through Docker Compose:
 
 ```bash
 docker compose up -d
 docker compose ps
 ```
 
-A conexão está configurada em `DATABASE_URL`. Para parar os containers:
+The connection is configured through `DATABASE_URL`. To stop the containers:
 
 ```bash
 docker compose down
 ```
 
-Para remover também os dados persistidos do banco, use `docker compose down -v`.
+To also remove the database's persisted data, use `docker compose down -v`.
